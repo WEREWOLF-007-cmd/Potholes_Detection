@@ -9,4 +9,5 @@ router.get('/', getNotifications);
 router.put('/read-all', markAllAsRead);
 router.put('/:id/read', markAsRead);
 
+
 module.exports = router;
