@@ -4,14 +4,18 @@ import type { Pothole } from './api';
 import Map from './components/Map';
 import { 
   AlertTriangle, CheckCircle, Activity, MapPin, 
-  Search, RefreshCw, AlertOctagon 
+  Search, RefreshCw, AlertOctagon, FileText
 } from 'lucide-react';
+
+type DashboardView = 'dashboard' | 'map' | 'reports';
 
 function App() {
   const [potholes, setPotholes] = useState<Pothole[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all', 'high', 'medium', 'low'
+  const [view, setView] = useState<DashboardView>('dashboard');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const center: [number, number] = [20.5937, 78.9629]; // India center
 
@@ -35,8 +39,32 @@ function App() {
     loadData();
   }, []);
 
-  const filteredPotholes = potholes.filter(p => 
-    filter === 'all' ? true : p.severity === filter
+  const filteredPotholes = potholes.filter((pothole) => 
+    (filter === 'all' ? true : pothole.severity === filter) &&
+    `${pothole.severity} ${pothole.location.latitude} ${pothole.location.longitude}`
+      .toLowerCase()
+      .includes(searchTerm.trim().toLowerCase())
+  );
+
+  const MapSection = ({ fullHeight = false }: { fullHeight?: boolean }) => (
+    <div className={`map-section ${fullHeight ? 'map-section-full' : ''}`}>
+      <div className="section-header">
+        <h2>{fullHeight ? 'Live Pothole Map' : 'City Map Overview'}</h2>
+        <div className="filters">
+          {(['all', 'high', 'medium', 'low'] as const).map((severity) => (
+            <button
+              key={severity}
+              className={`filter-btn ${filter === severity ? severity === 'all' ? 'active' : `active-${severity === 'low' ? 'amber' : severity === 'medium' ? 'orange' : 'red'}` : ''}`}
+              onClick={() => setFilter(severity)}>
+              {severity[0].toUpperCase() + severity.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="map-wrapper">
+        <Map potholes={filteredPotholes} center={center} />
+      </div>
+    </div>
   );
 
   return (
@@ -52,9 +80,9 @@ function App() {
         <div className="nav-section">
           <h3>Overview</h3>
           <nav>
-            <a href="#" className="active"><Activity size={18} /> Dashboard</a>
-            <a href="#"><MapPin size={18} /> Live Map</a>
-            <a href="#"><AlertTriangle size={18} /> Reports</a>
+            <button type="button" className={view === 'dashboard' ? 'active' : ''} onClick={() => setView('dashboard')}><Activity size={18} /> Dashboard</button>
+            <button type="button" className={view === 'map' ? 'active' : ''} onClick={() => setView('map')}><MapPin size={18} /> Live Map</button>
+            <button type="button" className={view === 'reports' ? 'active' : ''} onClick={() => setView('reports')}><FileText size={18} /> Reports</button>
           </nav>
         </div>
       </aside>
@@ -64,7 +92,7 @@ function App() {
         <header className="header">
           <div className="search-bar">
             <Search size={18} className="icon" />
-            <input type="text" placeholder="Search areas, roads..." />
+            <input type="text" placeholder="Search severity or coordinates..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
           </div>
           <div className="actions">
             <button className="btn-icon" onClick={loadData} disabled={loading}>
@@ -76,7 +104,7 @@ function App() {
           </div>
         </header>
 
-        <div className="dashboard-grid">
+        {view === 'dashboard' && <div className="dashboard-grid">
           {/* Stats Cards */}
           <div className="stats-row">
             <div className="stat-card">
@@ -110,23 +138,33 @@ function App() {
             </div>
           </div>
 
-          {/* Map Section */}
-          <div className="map-section">
+          <MapSection />
+        </div>}
+
+        {view === 'map' && <MapSection fullHeight />}
+
+        {view === 'reports' && (
+          <section className="reports-section">
             <div className="section-header">
-              <h2>City Map Overview</h2>
-              <div className="filters">
-                <button className={`filter-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>All</button>
-                <button className={`filter-btn ${filter === 'high' ? 'active-red' : ''}`} onClick={() => setFilter('high')}>High</button>
-                <button className={`filter-btn ${filter === 'medium' ? 'active-orange' : ''}`} onClick={() => setFilter('medium')}>Medium</button>
-                <button className={`filter-btn ${filter === 'low' ? 'active-amber' : ''}`} onClick={() => setFilter('low')}>Low</button>
+              <h2>Reports</h2>
+              <span>{filteredPotholes.length} result{filteredPotholes.length === 1 ? '' : 's'}</span>
+            </div>
+            {filteredPotholes.length === 0 ? (
+              <p className="empty-state">No pothole reports match the selected filters.</p>
+            ) : (
+              <div className="reports-list">
+                {filteredPotholes.map((pothole) => (
+                  <article className="report-row" key={pothole._id}>
+                    <span className={`severity-dot severity-${pothole.severity}`} />
+                    <div><strong>{pothole.severity.toUpperCase()} severity</strong><p>{pothole.location.latitude.toFixed(5)}, {pothole.location.longitude.toFixed(5)}</p></div>
+                    <span>{pothole.isVerified ? 'Verified' : 'Pending'}</span>
+                    <time>{new Date(pothole.createdAt).toLocaleDateString()}</time>
+                  </article>
+                ))}
               </div>
-            </div>
-            
-            <div className="map-wrapper">
-              <Map potholes={filteredPotholes} center={center} />
-            </div>
-          </div>
-        </div>
+            )}
+          </section>
+        )}
       </main>
     </div>
   );

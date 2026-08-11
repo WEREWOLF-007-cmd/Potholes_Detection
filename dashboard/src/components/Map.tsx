@@ -19,6 +19,10 @@ function MapUpdater({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
     map.setView(center, map.getZoom());
+    // Leaflet measures its container during initialization. Recalculate after
+    // the dashboard flex layout has assigned the map its final dimensions.
+    const frame = requestAnimationFrame(() => map.invalidateSize());
+    return () => cancelAnimationFrame(frame);
   }, [center, map]);
   return null;
 }

@@ -27,6 +27,8 @@ const potholeSchema = new mongoose.Schema(
     sensorData: {
       accelerometerZ: Number,
       gyroscopeX: Number,
+      verticalAccelerationZ: Number,
+      gyroscopeMagnitude: Number,
       speed: Number,
     },
   },

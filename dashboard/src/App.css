@@ -84,7 +84,8 @@ nav {
   gap: 8px;
 }
 
-nav a {
+nav a,
+nav button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -95,14 +96,20 @@ nav a {
   padding: 12px 16px;
   border-radius: 12px;
   transition: all 0.2s ease;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
-nav a:hover {
+nav a:hover,
+nav button:hover {
   background-color: rgba(255,255,255,0.03);
   color: var(--text-main);
 }
 
-nav a.active {
+nav a.active,
+nav button.active {
   background-color: rgba(59, 130, 246, 0.1);
   color: var(--primary);
 }
@@ -257,6 +264,23 @@ nav a.active {
   border: 1px solid rgba(255,255,255,0.03);
 }
 
+.map-section-full,
+.reports-section {
+  min-height: calc(100vh - 112px);
+}
+
+.reports-section {
+  background: var(--bg-card);
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.reports-list { display: grid; gap: 12px; }
+.report-row { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 16px; padding: 16px; background: rgba(0,0,0,0.16); border-radius: 12px; }
+.report-row p, .empty-state, .reports-section .section-header span { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+.severity-dot { width: 10px; height: 10px; border-radius: 50%; }
+.severity-high { background: var(--red); }.severity-medium { background: var(--orange); }.severity-low { background: var(--amber); }
+
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -294,10 +318,24 @@ nav a.active {
 .filter-btn.active-amber { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
 
 .map-wrapper {
-  flex: 1;
+  height: clamp(320px, 52vh, 560px);
+  min-height: 320px;
   border-radius: 16px;
   overflow: hidden;
   position: relative;
+}
+
+.map-container,
+.map-container .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .map-wrapper {
+    height: 360px;
+    min-height: 360px;
+  }
 }
 
 /* Custom Leaflet overrides */
