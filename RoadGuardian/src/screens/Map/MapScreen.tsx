@@ -1,0 +1,276 @@
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
+  useColorScheme, Modal, ScrollView, Platform,
+} from 'react-native';
+import MapView, { Marker, Circle, PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocation } from '@/hooks/useLocation';
+import { usePotholes } from '@/hooks/usePotholes';
+import { Pothole, SeverityLevel } from '@/types/pothole';
+import { Colors, Spacing } from '@/constants/theme';
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const SEVERITY_CONFIG: Record<SeverityLevel, { color: string; label: string; radius: number }> = {
+  low:    { color: '#FF9500', label: 'Low',    radius: 12 },
+  medium: { color: '#FF6B00', label: 'Medium', radius: 16 },
+  high:   { color: '#FF3B30', label: 'High',   radius: 20 },
+};
+
+// ── Filter Pill ───────────────────────────────────────────────────────────────
+const FilterPill = ({
+  label, active, color, onPress,
+}: { label: string; active: boolean; color: string; onPress: () => void }) => (
+  <TouchableOpacity
+    style={[styles.pill, { backgroundColor: active ? color : color + '22', borderColor: color }]}
+    onPress={onPress}>
+    <Text style={[styles.pillText, { color: active ? '#fff' : color }]}>{label}</Text>
+  </TouchableOpacity>
+);
+
+// ── Callout Modal ─────────────────────────────────────────────────────────────
+const DetailModal = ({
+  pothole, visible, onClose,
+}: { pothole: Pothole | null; visible: boolean; onClose: () => void }) => {
+  if (!pothole) return null;
+  const cfg = SEVERITY_CONFIG[pothole.severity];
+  return (
+    <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
+      <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={onClose}>
+        <View style={styles.modalCard}>
+          <View style={[styles.modalBadge, { backgroundColor: cfg.color + '22', borderColor: cfg.color }]}>
+            <Text style={[styles.modalBadgeText, { color: cfg.color }]}>{cfg.label} Severity</Text>
+          </View>
+          <Text style={styles.modalTitle}>
+            {pothole.isVerified ? '✅ Verified Pothole' : '⚠️ Unverified Report'}
+          </Text>
+          {pothole.description ? (
+            <Text style={styles.modalDesc}>{pothole.description}</Text>
+          ) : null}
+          <View style={styles.modalMeta}>
+            <View style={styles.modalMetaRow}>
+              <Ionicons name="location-outline" size={14} color="#888" />
+              <Text style={styles.modalMetaText}>
+                {pothole.location.latitude.toFixed(5)}, {pothole.location.longitude.toFixed(5)}
+              </Text>
+            </View>
+            <View style={styles.modalMetaRow}>
+              <Ionicons name="people-outline" size={14} color="#888" />
+              <Text style={styles.modalMetaText}>{pothole.reportCount} report{pothole.reportCount !== 1 ? 's' : ''}</Text>
+            </View>
+            <View style={styles.modalMetaRow}>
+              <Ionicons name="time-outline" size={14} color="#888" />
+              <Text style={styles.modalMetaText}>{new Date(pothole.createdAt).toLocaleDateString()}</Text>
+            </View>
+          </View>
+          <TouchableOpacity style={styles.modalClose} onPress={onClose}>
+            <Text style={styles.modalCloseText}>Close</Text>
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    </Modal>
+  );
+};
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+type FilterKey = 'all' | 'verified' | 'unverified' | SeverityLevel;
+
+export default function MapScreen() {
+  const scheme = useColorScheme();
+  const isDark = scheme === 'dark';
+  const theme = Colors[isDark ? 'dark' : 'light'];
+  const mapRef = useRef<MapView>(null);
+
+  const { location } = useLocation();
+  const { potholes, loading, refresh } = usePotholes();
+
+  const [filter, setFilter] = useState<FilterKey>('all');
+  const [selected, setSelected] = useState<Pothole | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  // Centre map on user location when available
+  useEffect(() => {
+    if (location && mapRef.current) {
+      mapRef.current.animateToRegion({
+        latitude: location.latitude,
+        longitude: location.longitude,
+        latitudeDelta: 0.02,
+        longitudeDelta: 0.02,
+      }, 800);
+    }
+  }, [location]);
+
+  const filteredPotholes = potholes.filter((p) => {
+    if (filter === 'all')        return true;
+    if (filter === 'verified')   return p.isVerified;
+    if (filter === 'unverified') return !p.isVerified;
+    return p.severity === filter;
+  });
+
+  const centreOnUser = useCallback(() => {
+    if (!location || !mapRef.current) return;
+    mapRef.current.animateToRegion({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      latitudeDelta: 0.01,
+      longitudeDelta: 0.01,
+    }, 600);
+  }, [location]);
+
+  const initialRegion: Region = {
+    latitude:  location?.latitude  ?? 20.5937,
+    longitude: location?.longitude ?? 78.9629,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* ── Map ── */}
+      <MapView
+        ref={mapRef}
+        style={StyleSheet.absoluteFill}
+        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+        initialRegion={initialRegion}
+        showsUserLocation
+        showsMyLocationButton={false}
+        userInterfaceStyle={isDark ? 'dark' : 'light'}>
+
+        {/* User accuracy circle */}
+        {location && (
+          <Circle
+            center={{ latitude: location.latitude, longitude: location.longitude }}
+            radius={80}
+            fillColor="rgba(2,116,223,0.12)"
+            strokeColor="rgba(2,116,223,0.4)"
+            strokeWidth={1}
+          />
+        )}
+
+        {/* Pothole markers */}
+        {filteredPotholes.map((p) => {
+          const cfg = SEVERITY_CONFIG[p.severity];
+          const coord = { latitude: p.location.latitude, longitude: p.location.longitude };
+          return (
+            <React.Fragment key={p._id}>
+              <Circle
+                center={coord}
+                radius={cfg.radius}
+                fillColor={cfg.color + (p.isVerified ? '40' : '25')}
+                strokeColor={cfg.color}
+                strokeWidth={p.isVerified ? 2 : 1}
+              />
+              <Marker
+                coordinate={coord}
+                onPress={() => { setSelected(p); setShowModal(true); }}
+                pinColor={cfg.color}
+                title={`${cfg.label} Pothole`}
+                description={p.isVerified ? 'Verified' : 'Unverified'}
+              />
+            </React.Fragment>
+          );
+        })}
+      </MapView>
+
+      {/* ── Top Stats Bar ── */}
+      <SafeAreaView edges={['top']} style={styles.topBar}>
+        <View style={[styles.statsBar, { backgroundColor: isDark ? 'rgba(0,0,0,0.82)' : 'rgba(255,255,255,0.92)' }]}>
+          <Text style={[styles.statsText, { color: theme.text }]}>
+            📍 {filteredPotholes.length} pothole{filteredPotholes.length !== 1 ? 's' : ''} shown
+          </Text>
+          <TouchableOpacity onPress={refresh} disabled={loading}>
+            {loading
+              ? <ActivityIndicator size="small" color="#0274DF" />
+              : <Ionicons name="refresh" size={20} color="#0274DF" />}
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Filters ── */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={{ gap: 8, paddingHorizontal: Spacing.three }}>
+          {([
+            { key: 'all',        label: 'All',        color: '#0274DF' },
+            { key: 'verified',   label: '✅ Verified', color: '#34C759' },
+            { key: 'unverified', label: '⚠️ Reports',  color: '#FF9500' },
+            { key: 'high',       label: '🔴 High',     color: '#FF3B30' },
+            { key: 'medium',     label: '🟠 Medium',   color: '#FF6B00' },
+            { key: 'low',        label: '🟡 Low',      color: '#FF9500' },
+          ] as { key: FilterKey; label: string; color: string }[]).map((f) => (
+            <FilterPill
+              key={f.key}
+              label={f.label}
+              active={filter === f.key}
+              color={f.color}
+              onPress={() => setFilter(f.key)}
+            />
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+
+      {/* ── Legend ── */}
+      <View style={[styles.legend, { backgroundColor: isDark ? 'rgba(0,0,0,0.82)' : 'rgba(255,255,255,0.92)' }]}>
+        {Object.entries(SEVERITY_CONFIG).map(([sev, cfg]) => (
+          <View key={sev} style={styles.legendRow}>
+            <View style={[styles.legendDot, { backgroundColor: cfg.color }]} />
+            <Text style={[styles.legendText, { color: theme.text }]}>{cfg.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* ── My Location FAB ── */}
+      <TouchableOpacity style={styles.fab} onPress={centreOnUser} activeOpacity={0.85}>
+        <Ionicons name="navigate" size={22} color="#fff" />
+      </TouchableOpacity>
+
+      {/* ── Detail Modal ── */}
+      <DetailModal pothole={selected} visible={showModal} onClose={() => setShowModal(false)} />
+    </View>
+  );
+}
+
+// ── Styles ────────────────────────────────────────────────────────────────────
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  statsBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    marginHorizontal: Spacing.three, marginTop: 8, borderRadius: 14,
+    paddingHorizontal: 16, paddingVertical: 10,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 6, elevation: 4,
+  },
+  statsText: { fontWeight: '600', fontSize: 14 },
+  filters: { marginTop: 8 },
+
+  pill: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1.5 },
+  pillText: { fontSize: 12, fontWeight: '600' },
+
+  legend: {
+    position: 'absolute', bottom: 100, left: Spacing.three,
+    borderRadius: 12, padding: 12, gap: 6,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 6, elevation: 4,
+  },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: { fontSize: 12, fontWeight: '500' },
+
+  fab: {
+    position: 'absolute', bottom: 100, right: Spacing.three,
+    width: 52, height: 52, borderRadius: 26, backgroundColor: '#0274DF',
+    justifyContent: 'center', alignItems: 'center',
+    shadowColor: '#0274DF', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 6,
+  },
+
+  // Modal
+  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
+  modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
+  modalBadge: { alignSelf: 'flex-start', borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 12 },
+  modalBadgeText: { fontWeight: '700', fontSize: 12 },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: '#111', marginBottom: 8 },
+  modalDesc: { fontSize: 14, color: '#555', marginBottom: 12 },
+  modalMeta: { gap: 8, marginBottom: 20 },
+  modalMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  modalMetaText: { fontSize: 13, color: '#666' },
+  modalClose: { backgroundColor: '#0274DF', borderRadius: 12, height: 48, justifyContent: 'center', alignItems: 'center' },
+  modalCloseText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+});
