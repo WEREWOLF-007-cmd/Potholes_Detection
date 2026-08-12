@@ -51,7 +51,7 @@ export default function PotholeMap({ potholes, center }: MapProps) {
               pathOptions={{
                 color: color,
                 fillColor: color,
-                fillOpacity: 0.6,
+                fillOpacity: 0.6, 
                 weight: 2,
               }}
               radius={pothole.severity === 'high' ? 14 : pothole.severity === 'medium' ? 10 : 7}

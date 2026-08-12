@@ -21,6 +21,7 @@ function TabNavigator() {
   const scheme = useColorScheme();
   const theme = Colors[scheme === 'unspecified' || !scheme ? 'light' : scheme];
 
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
