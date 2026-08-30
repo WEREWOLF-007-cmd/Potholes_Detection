@@ -7,7 +7,7 @@ import { PotholeEvent, SensorReading } from '../types/ride';
  */
 const THRESHOLDS = {
   /** Minimum vertical impact (Z-axis) to consider a pothole event */
-  VERTICAL_IMPACT_G: 0.8,
+  VERTICAL_IMPACT_G: 0.25 ,
   /** Minimum total phone rotation accompanying an impact */
   GYROSCOPE_MAGNITUDE_SPIKE: 0.8,
   /** Below this speed (km/h) we ignore events (e.g. bumping phone while parked) */
@@ -53,8 +53,8 @@ export function detectPothole(
 
   // Classify severity by Z magnitude
   let severity: PotholeEvent['severity'];
-  if (absVerticalImpact >= 2.0) severity = 'high';
-  else if (absVerticalImpact >= 1.3) severity = 'medium';
+  if (absVerticalImpact >= 1.0) severity = 'high';
+  else if (absVerticalImpact >= 0.5) severity = 'medium';
   else severity = 'low';
 
   return {
