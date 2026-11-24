@@ -7,8 +7,19 @@
     "icon": "./assets/images/icon.png",
     "scheme": "roadguardian",
     "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "ios": {
-      "icon": "./assets/expo.icon"
+      "supportsTablet": true,
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.werewolf007.roadguardian",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSLocationWhenInUseUsageDescription": "RoadGuardian needs location access to detect potholes during rides",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "RoadGuardian needs background location to monitor roads while riding",
+        "NSMicrophoneUsageDescription": "RoadGuardian uses microphone for voice alerts"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,25 +28,47 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.werewolf007.roadguardian",
+      "versionCode": 1,
+      "predictiveBackGestureEnabled": false,
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "VIBRATE",
+        "RECORD_AUDIO"
+      ]
     },
     "web": {
+      "bundler": "metro",
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
-        }
-      ]
-    ],
+  "expo-router",
+  "expo-font",
+  [
+    "expo-splash-screen",
+    {
+      "backgroundColor": "#208AEF",
+      "image": "./assets/images/splash-icon.png",
+      "imageWidth": 76
+    }
+  ],
+  "expo-location",
+  "expo-sensors",
+  "expo-system-ui"
+],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "41be66e3-1fc1-49dd-9f23-6733d4f2dbdb"
+      }
     }
   }
 }

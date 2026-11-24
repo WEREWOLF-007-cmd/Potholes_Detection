@@ -1,6 +1,6 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
+import { ThemeProvider, DarkTheme as NavigationDarkTheme, DefaultTheme as NavigationDefaultTheme } from '@react-navigation/native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppNavigator from '@/navigation/AppNavigator';
@@ -15,7 +15,7 @@ function RootLayoutContent() {
   const isDark = settings.theme === 'system' ? systemScheme === 'dark' : settings.theme === 'dark';
 
   return (
-    <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={isDark ? NavigationDarkTheme : NavigationDefaultTheme}>
       <AnimatedSplashOverlay />
       <AppNavigator />
     </ThemeProvider>

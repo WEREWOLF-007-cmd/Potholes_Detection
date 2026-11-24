@@ -48,6 +48,8 @@
   },
   "scripts": {
     "start": "expo start",
+    "build": "eas build --platform android --profile preview",
+    "build:local": "eas build --platform android --profile preview --local",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",

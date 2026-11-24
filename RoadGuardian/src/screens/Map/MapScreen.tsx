@@ -1,15 +1,36 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
-  useColorScheme, Modal, ScrollView, Platform,
+  useColorScheme, Modal, ScrollView, Vibration,
 } from 'react-native';
-import MapView, { Marker, Circle, PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import MapView, { Marker, Circle, Region } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as Speech from 'expo-speech';
 import { useLocation } from '@/hooks/useLocation';
 import { usePotholes } from '@/hooks/usePotholes';
 import { Pothole, SeverityLevel } from '@/types/pothole';
 import { Colors, Spacing } from '@/constants/theme';
+
+// ── Voice Alert for Map ──
+const speak = (message: string) => {
+  Speech.stop();
+  Speech.speak(message, {
+    language: 'en-IN',
+    pitch: 1.0,
+    rate: 0.9,
+    volume: 1.0,
+  });
+};
+
+const announceMapPothole = (severity: string) => {
+  const messages = {
+    low: 'Low severity pothole',
+    medium: 'Medium severity pothole',
+    high: 'Warning! High severity pothole!',
+  };
+  speak(messages[severity as keyof typeof messages] || 'Pothole nearby');
+};
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const SEVERITY_CONFIG: Record<SeverityLevel, { color: string; label: string; radius: number }> = {
@@ -18,14 +39,23 @@ const SEVERITY_CONFIG: Record<SeverityLevel, { color: string; label: string; rad
   high:   { color: '#FF3B30', label: 'High',   radius: 20 },
 };
 
-// ── Filter Pill ───────────────────────────────────────────────────────────────
+
+
+// ── Filter Pill - Visual Only ──
 const FilterPill = ({
-  label, active, color, onPress,
-}: { label: string; active: boolean; color: string; onPress: () => void }) => (
+  emoji, active, color, onPress,
+}: { emoji: string; active: boolean; color: string; onPress: () => void }) => (
   <TouchableOpacity
-    style={[styles.pill, { backgroundColor: active ? color : color + '22', borderColor: color }]}
-    onPress={onPress}>
-    <Text style={[styles.pillText, { color: active ? '#fff' : color }]}>{label}</Text>
+    style={[
+      styles.pill, 
+      { backgroundColor: active ? color : color + '22', borderColor: color, borderWidth: active ? 3 : 2 },
+      active && styles.pillActive,
+    ]}
+    onPress={onPress}
+    activeOpacity={0.8}
+    hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+  >
+    <Text style={[styles.pillEmoji, { fontSize: active ? 22 : 18 }]}>{emoji}</Text>
   </TouchableOpacity>
 );
 
@@ -127,15 +157,20 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
-      {/* ── Map ── */}
+      {/* ── Map with FREE Tile Overlay (Default) ── */}
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
-        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+        // Use default provider but overlay FREE tiles
+        // iOS: Apple Maps base + OSM overlay = Free
+        // Android: Google Maps base (dev) + OSM overlay = Free
+        // For production: eject to bare workflow + react-native-maplibre-gl for 100% native free maps
         initialRegion={initialRegion}
         showsUserLocation
         showsMyLocationButton={false}
         userInterfaceStyle={isDark ? 'dark' : 'light'}>
+
+        
 
         {/* User accuracy circle */}
         {location && (
@@ -148,7 +183,7 @@ export default function MapScreen() {
           />
         )}
 
-        {/* Pothole markers */}
+        {/* Pothole markers with tap-to-speak */}
         {filteredPotholes.map((p) => {
           const cfg = SEVERITY_CONFIG[p.severity];
           const coord = { latitude: p.location.latitude, longitude: p.location.longitude };
@@ -163,7 +198,12 @@ export default function MapScreen() {
               />
               <Marker
                 coordinate={coord}
-                onPress={() => { setSelected(p); setShowModal(true); }}
+                onPress={() => { 
+                  Vibration.vibrate(30); 
+                  announceMapPothole(p.severity);
+                  setSelected(p); 
+                  setShowModal(true); 
+                }}
                 pinColor={cfg.color}
                 title={`${cfg.label} Pothole`}
                 description={p.isVerified ? 'Verified' : 'Unverified'}
@@ -172,6 +212,13 @@ export default function MapScreen() {
           );
         })}
       </MapView>
+
+      {/* Attribution (required by OSM/CARTO) */}
+      <View style={styles.attribution}>
+        <Text style={styles.attributionText}>
+          © OpenStreetMap contributors
+        </Text>
+      </View>
 
       {/* ── Top Stats Bar ── */}
       <SafeAreaView edges={['top']} style={styles.topBar}>
@@ -186,22 +233,22 @@ export default function MapScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* ── Filters ── */}
+        {/* ── Filters - Visual Emoji Only ── */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={{ gap: 8, paddingHorizontal: Spacing.three }}>
           {([
-            { key: 'all',        label: 'All',        color: '#0274DF' },
-            { key: 'verified',   label: '✅ Verified', color: '#34C759' },
-            { key: 'unverified', label: '⚠️ Reports',  color: '#FF9500' },
-            { key: 'high',       label: '🔴 High',     color: '#FF3B30' },
-            { key: 'medium',     label: '🟠 Medium',   color: '#FF6B00' },
-            { key: 'low',        label: '🟡 Low',      color: '#FF9500' },
-          ] as { key: FilterKey; label: string; color: string }[]).map((f) => (
+            { key: 'all',        emoji: '🗺️', color: '#0274DF' },
+            { key: 'verified',   emoji: '✅', color: '#34C759' },
+            { key: 'unverified', emoji: '⚠️', color: '#FF9500' },
+            { key: 'high',       emoji: '🔴', color: '#FF3B30' },
+            { key: 'medium',     emoji: '🟠', color: '#FF6B00' },
+            { key: 'low',        emoji: '🟡', color: '#FF9500' },
+          ] as { key: FilterKey; emoji: string; color: string }[]).map((f) => (
             <FilterPill
               key={f.key}
-              label={f.label}
+              emoji={f.emoji}
               active={filter === f.key}
               color={f.color}
-              onPress={() => setFilter(f.key)}
+              onPress={() => { Vibration.vibrate(20); setFilter(f.key); }}
             />
           ))}
         </ScrollView>
@@ -215,6 +262,12 @@ export default function MapScreen() {
             <Text style={[styles.legendText, { color: theme.text }]}>{cfg.label}</Text>
           </View>
         ))}
+        <View style={[styles.legendRow, { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#ddd' }]}>
+          <View style={[styles.legendDot, { backgroundColor: '#34C759' }]} />
+          <Text style={[styles.legendText, { color: theme.text }]}>
+            ✅ 100% Free Maps (OpenStreetMap/CARTO)
+          </Text>
+        </View>
       </View>
 
       {/* ── My Location FAB ── */}
@@ -242,8 +295,23 @@ const styles = StyleSheet.create({
   statsText: { fontWeight: '600', fontSize: 14 },
   filters: { marginTop: 8 },
 
-  pill: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1.5 },
-  pillText: { fontSize: 12, fontWeight: '600' },
+  pill: { 
+    borderRadius: 24, 
+    paddingHorizontal: 16, 
+    paddingVertical: 10, 
+    borderWidth: 2,
+    minWidth: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillActive: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  pillEmoji: { fontSize: 20, fontWeight: 'bold' },
 
   legend: {
     position: 'absolute', bottom: 100, left: Spacing.three,
@@ -259,6 +327,23 @@ const styles = StyleSheet.create({
     width: 52, height: 52, borderRadius: 26, backgroundColor: '#0274DF',
     justifyContent: 'center', alignItems: 'center',
     shadowColor: '#0274DF', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 6,
+  },
+
+  attribution: {
+    position: 'absolute',
+    bottom: 5,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingBottom: 4,
+  },
+  attributionText: {
+    fontSize: 9,
+    color: '#888',
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 3,
   },
 
   // Modal

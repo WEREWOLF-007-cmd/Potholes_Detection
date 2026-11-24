@@ -1,4 +1,5 @@
 const Notification = require('../models/Notification');
+const { validate, markAsReadSchema, idParamSchema } = require('../validators');
 
 // GET /api/notifications
 exports.getNotifications = async (req, res, next) => {
@@ -7,7 +8,7 @@ exports.getNotifications = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(30)
       .lean();
-      
+
     const unreadCount = notifications.filter((n) => !n.isRead).length;
 
     return res.status(200).json({ success: true, count: notifications.length, unreadCount, notifications });
@@ -17,23 +18,26 @@ exports.getNotifications = async (req, res, next) => {
 };
 
 // PUT /api/notifications/:id/read
-exports.markAsRead = async (req, res, next) => {
-  try {
-    const notification = await Notification.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
-      { isRead: true },
-      { new: true }
-    );
-    
-    if (!notification) {
-      return res.status(404).json({ success: false, message: 'Notification not found' });
-    }
+exports.markAsRead = [
+  validate(markAsReadSchema, 'params'),
+  async (req, res, next) => {
+    try {
+      const notification = await Notification.findOneAndUpdate(
+        { _id: req.params.id, user: req.user._id },
+        { isRead: true },
+        { new: true }
+      );
 
-    return res.status(200).json({ success: true, notification });
-  } catch (error) {
-    next(error);
-  }
-};
+      if (!notification) {
+        return res.status(404).json({ success: false, message: 'Notification not found' });
+      }
+
+      return res.status(200).json({ success: true, notification });
+    } catch (error) {
+      next(error);
+    }
+  },
+];
 
 // PUT /api/notifications/read-all
 exports.markAllAsRead = async (req, res, next) => {

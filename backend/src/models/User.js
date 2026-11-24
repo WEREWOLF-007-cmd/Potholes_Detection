@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Name is required'],
       trim: true,
+      maxlength: [50, 'Name cannot exceed 50 characters'],
     },
     email: {
       type: String,
@@ -19,7 +20,8 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [6, 'Password must be at least 6 characters long'],
+      minlength: [8, 'Password must be at least 8 characters long'],
+      select: false, // Don't include password in queries by default
     },
     stats: {
       totalDistance: {
@@ -45,7 +47,8 @@ const userSchema = new mongoose.Schema(
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
   try {
-    const salt = await bcrypt.genSalt(10);
+    // Use cost factor 12 (more secure than default 10)
+    const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
     next();
   } catch (error) {
@@ -56,6 +59,13 @@ userSchema.pre('save', async function (next) {
 // Instance method to compare password during login
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
+};
+
+// Instance method to update password (used by change password endpoint)
+userSchema.methods.updatePassword = async function (newPassword) {
+  this.password = newPassword;
+  // The pre-save hook will hash it
+  return await this.save();
 };
 
 module.exports = mongoose.model('User', userSchema);

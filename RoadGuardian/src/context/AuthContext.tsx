@@ -8,6 +8,7 @@ export interface AuthContextData extends AuthState {
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextData | undefined>(undefined);
@@ -56,7 +57,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           } catch (apiError) {
             // If offline, rely on cached user data, else clear invalid tokens
             console.warn('AuthContext: Profile verification failed, using cached session:', apiError);
-            
+
             // If the failure is not network related (e.g. 401 Unauthorized), we clear it
             const status = (apiError as any).status;
             if (status === 401) {
@@ -84,9 +85,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     setState((prev) => ({ ...prev, isLoading: true }));
     try {
+      console.log('AuthContext: Calling authService.login');
       const response = await authService.login(email, password);
-      
+      console.log('AuthContext: Login response', response);
+
       if (response.success && response.token && response.user) {
+        console.log('AuthContext: Saving token and user data');
         await storageService.saveToken(response.token);
         await storageService.saveUserData(response.user);
 
@@ -96,10 +100,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           isAuthenticated: true,
           isLoading: false,
         });
+        console.log('AuthContext: State updated, isAuthenticated=true');
       } else {
+        console.error('AuthContext: Invalid response format', response);
         throw new Error(response.message || 'Login failed');
       }
-    } catch (error) {
+    } catch (error: any) {
+      console.error('AuthContext: Login error', error);
       setState((prev) => ({ ...prev, isLoading: false }));
       throw error;
     }
@@ -162,6 +169,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    if (!state.token) {
+      throw new Error('Not authenticated');
+    }
+    try {
+      const response = await authService.changePassword(currentPassword, newPassword);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to change password');
+      }
+      // Optionally refresh profile after password change
+      await refreshProfile();
+    } catch (error) {
+      console.error('AuthContext: Change password error', error);
+      throw error;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -170,6 +194,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         register,
         logout,
         refreshProfile,
+        changePassword,
       }}>
       {children}
     </AuthContext.Provider>

@@ -8,6 +8,8 @@ import {
   RefreshControl,
   useColorScheme,
   StatusBar,
+  Animated,
+  Vibration,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { potholeService } from '@/services/potholeService';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
 
 // ── Reusable Components ─────────────────────────────────────────────────────
 import StatCard from '@/components/StatCard';
@@ -143,7 +146,7 @@ export default function HomeScreen() {
           hasError={!!locError}
         />
 
-        {/* ── Dashboard Map ── */}
+        {/* ── Dashboard Map - Interactive ── */}
         <View style={styles.mapContainer}>
           <MapView
             style={styles.map}
@@ -155,14 +158,21 @@ export default function HomeScreen() {
               longitudeDelta: 0.05,
             }}
             showsUserLocation
-            showsMyLocationButton={false}
-            scrollEnabled={false}
-            zoomEnabled={false}
+            showsMyLocationButton={true}
+            scrollEnabled={true}
+            zoomEnabled={true}
+            zoomControlEnabled={true}
           />
           <TouchableOpacity 
             style={styles.mapOverlay}
-            onPress={() => navigation.navigate('MapTab')}
-          />
+            onPress={() => { Vibration.vibrate(30); navigation.navigate('MapTab'); }}
+            activeOpacity={0.7}
+          >
+            <View style={styles.mapTapHint}>
+              <Ionicons name="expand-outline" size={20} color="#fff" />
+              <ThemedText style={styles.mapTapText}>Tap to explore</ThemedText>
+            </View>
+          </TouchableOpacity>
         </View>
 
         {/* ── Nearby Alert ── */}
@@ -198,9 +208,9 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={[styles.startBtn, shadow.medium]}
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('RideTab')}>
-          <Ionicons name="play-circle" size={28} color="#fff" />
-          <Text style={styles.startBtnText}>Start Ride</Text>
+          onPress={() => { Vibration.vibrate([0, 100, 50, 100]); navigation.navigate('RideTab'); }}>
+          <Ionicons name="play-circle" size={32} color="#fff" />
+          <ThemedText style={styles.startBtnText}>▶  Start Ride</ThemedText>
         </TouchableOpacity>
 
         {/* ── Recent Activity ── */}
@@ -231,7 +241,7 @@ export default function HomeScreen() {
               color={item.color}
               backgroundColor={theme.backgroundElement}
               textColor={theme.text}
-              onPress={() => navigation.navigate(item.tab)}
+              onPress={() => { Vibration.vibrate(30); navigation.navigate(item.tab); }}
             />
           ))}
         </View>
@@ -296,7 +306,20 @@ const styles = StyleSheet.create({
   mapOverlay: {
     ...StyleSheet.absoluteFill as any,
     backgroundColor: 'transparent',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingBottom: 12,
   },
+  mapTapHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  mapTapText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 
   // Stats
   statsRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.xxl },

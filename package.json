@@ -1,5 +1,22 @@
 {
-  "dependencies": {
-    "leaflet": "^1.9.4"
+  "name": "potholes-detection",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RoadGuardian - Pothole Detection System (Backend + Mobile App)",
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../RoadGuardian && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:mobile": "cd RoadGuardian && npm start",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:mobile\"",
+    "build:mobile": "cd RoadGuardian && npm run build",
+    "build": "npm run build:mobile",
+    "start:backend": "cd backend && npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.17.0",
+    "npm": ">=9.6.0"
   }
 }
