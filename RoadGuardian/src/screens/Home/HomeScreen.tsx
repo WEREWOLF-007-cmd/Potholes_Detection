@@ -21,6 +21,7 @@ import { useLocation } from '@/hooks/useLocation';
 import { potholeService } from '@/services/potholeService';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
+import { getGreeting, getActivityIcon } from '@/utils/helpers';
 
 // ── Reusable Components ─────────────────────────────────────────────────────
 import StatCard from '@/components/StatCard';
@@ -49,18 +50,6 @@ const QUICK_ACTIONS = [
   { icon: 'time'      as const, label: 'History',   tab: 'HistoryTab', color: '#FF9500' },
   { icon: 'person'    as const, label: 'Profile',   tab: 'ProfileTab', color: '#34C759' },
 ];
-
-// ── Helper ──────────────────────────────────────────────────────────────────
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good Morning';
-  if (h < 17) return 'Good Afternoon';
-  return 'Good Evening';
-}
-
-function getActivityIcon(type: string): keyof typeof Ionicons.glyphMap {
-  return type === 'ride' ? 'bicycle' : 'warning';
-}
 
 // ── Main Screen ─────────────────────────────────────────────────────────────
 export default function HomeScreen() {
