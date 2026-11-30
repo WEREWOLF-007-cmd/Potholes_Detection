@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "636595de-69fc-4cec-96c5-b6ada719e2e6"
+      }
+    },
+    "android": {
+      "package": "com.parin07.potholesdetection"
+    }
+  }
+}

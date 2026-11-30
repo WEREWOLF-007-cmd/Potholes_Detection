@@ -31,7 +31,6 @@
       "package": "com.werewolf007.roadguardian",
       "versionCode": 1,
       "predictiveBackGestureEnabled": false,
-      "usesCleartextTraffic": true,
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -62,7 +61,23 @@
       "expo-location",
       "expo-sensors",
       "expo-system-ui",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-network-security-config",
+        {
+          "config": {
+            "cleartextTraffic": true,
+            "domains": {
+              "localhost": {
+                "cleartextTraffic": true
+              },
+              "10.0.2.2": {
+                "cleartextTraffic": true
+              }
+            }
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
