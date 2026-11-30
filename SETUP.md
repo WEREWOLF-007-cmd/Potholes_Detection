@@ -481,3 +481,11 @@ If you encounter issues:
 
 **Last Updated:** 2026  
 **Version:** 1.0.0
+
+## Expo Production Login and Signup Configuration
+
+The API URL is compiled into the Expo app when it is built. In the Expo dashboard, open this project's **Project settings → Environment variables** and set `EXPO_PUBLIC_API_URL` to the publicly reachable HTTPS backend URL ending in `/api`. Add it to the `preview` environment for preview APKs and `production` for store builds. Rebuild and publish the app after changing the value; an already-installed build keeps its old URL.
+
+The backend host also needs `MONGODB_URI` set to a reachable MongoDB deployment such as MongoDB Atlas, and `JWT_SECRET` set to a private random value. Do not put either backend value in an `EXPO_PUBLIC_` variable or in the mobile app. The local `mongodb://localhost:27017/roadguardian` setting is only for a MongoDB service running on the same machine as the backend.
+
+See [AUTH_LOGIN_SIGNUP_LOOP.md](AUTH_LOGIN_SIGNUP_LOOP.md) for the investigation and change log.

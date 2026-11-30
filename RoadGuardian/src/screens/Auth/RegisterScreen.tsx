@@ -40,6 +40,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
@@ -85,12 +86,14 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
     }
 
     setError(null);
+    setServerError(null);
     setLoading(true);
 
     try {
       await register(name.trim(), email.trim(), password);
-    } catch {
+    } catch (requestError: any) {
       setError('auth');
+      setServerError(requestError?.message || 'Registration failed. Please try again.');
       triggerShake();
     } finally {
       setLoading(false);
@@ -156,7 +159,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
                   color="#FF3B30" 
                 />
                 <ThemedText style={styles.errorText}>
-                  {error === 'auth' ? 'Registration failed. Try again.' : 
+                  {error === 'auth' ? (serverError || 'Registration failed. Please try again.') :
                    error === 'email' ? 'Enter a valid email' : 
                    error === 'weak' ? 'Password too weak (8+ chars, upper, lower, number, symbol)' : 
                    error === 'mismatch' ? 'Passwords do not match' : 

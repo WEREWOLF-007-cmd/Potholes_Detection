@@ -36,6 +36,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
@@ -68,12 +69,14 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
     }
 
     setError(null);
+    setServerError(null);
     setLoading(true);
 
     try {
       await login(email.trim(), password);
-    } catch {
+    } catch (requestError: any) {
       setError('auth');
+      setServerError(requestError?.message || 'Login failed. Please try again.');
       triggerShake();
     } finally {
       setLoading(false);
@@ -137,7 +140,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
                   color="#FF3B30" 
                 />
                 <ThemedText style={styles.errorText}>
-                  {error === 'auth' ? 'Wrong email or password' : 
+                  {error === 'auth' ? (serverError || 'Login failed. Please try again.') :
                    error === 'email' ? 'Enter a valid email' : 
                    'Please fill both fields'}
                 </ThemedText>

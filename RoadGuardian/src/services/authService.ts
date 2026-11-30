@@ -8,16 +8,14 @@ export const authService = {
    */
   async register(name: string, email: string, password: string): Promise<AuthResponse> {
     try {
-      console.log('authService: Attempting register for', email);
       const response = await apiService.post(ENDPOINTS.auth.register, {
         name,
         email,
         password,
       });
-      console.log('authService: Register response status', response.status, 'data', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('authService: Register error', error);
+      console.error('authService: Register request failed', error.message);
       throw error;
     }
   },
@@ -27,15 +25,13 @@ export const authService = {
    */
   async login(email: string, password: string): Promise<AuthResponse> {
     try {
-      console.log('authService: Attempting login for', email);
       const response = await apiService.post(ENDPOINTS.auth.login, {
         email,
         password,
       });
-      console.log('authService: Login response status', response.status, 'data', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('authService: Login error', error);
+      console.error('authService: Login request failed', error.message);
       throw error;
     }
   },

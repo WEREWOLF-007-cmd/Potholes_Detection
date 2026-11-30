@@ -2,10 +2,12 @@
   "cli": { "version": ">= 5.0.0" },
   "build": {
     "preview": {
+      "environment": "preview",
       "android": { "buildType": "apk" },
       "distribution": "internal"
     },
     "production": {
+      "environment": "production",
       "android": { "buildType": "app-bundle" }
     }
   },

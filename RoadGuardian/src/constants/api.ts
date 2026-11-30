@@ -1,8 +1,7 @@
 import { Platform } from 'react-native';
 
-// API Configuration
-// Set EXPO_PUBLIC_API_URL in .env.local for production HTTPS endpoint
-// Example: EXPO_PUBLIC_API_URL=https://api.yourdomain.com/api
+// Expo inlines EXPO_PUBLIC_* values into the app bundle at build time.
+// Configure EXPO_PUBLIC_API_URL in the EAS environment used for production builds.
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
 
 // Development URLs (only used if no EXPO_PUBLIC_API_URL is set)
@@ -12,12 +11,16 @@ const DEV_API_URL = Platform.select({
   default: 'http://localhost:5000/api',
 });
 
-export const API_BASE_URL = configuredApiUrl || DEV_API_URL;
+const productionApiUrl = configuredApiUrl?.trim().replace(/\/+$/, '');
 
-// Validate HTTPS in production
-if (process.env.NODE_ENV === 'production' && API_BASE_URL.startsWith('http:')) {
-  console.warn('SECURITY WARNING: Using HTTP in production! Set EXPO_PUBLIC_API_URL to an HTTPS endpoint.');
-}
+export const API_CONFIGURATION_ERROR = !__DEV__ && !productionApiUrl
+  ? 'Production API is not configured. Set EXPO_PUBLIC_API_URL in the EAS environment and rebuild the app.'
+  : !__DEV__ && productionApiUrl && !productionApiUrl.startsWith('https://')
+    ? 'Production EXPO_PUBLIC_API_URL must use HTTPS. Update the EAS environment and rebuild the app.'
+    : null;
+
+// Keep the app usable enough to display this setup error instead of crashing on launch.
+export const API_BASE_URL = API_CONFIGURATION_ERROR ? '' : productionApiUrl || DEV_API_URL;
 
 export const ENDPOINTS = {
   auth: {

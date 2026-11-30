@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL } from '../constants/api';
+import { API_BASE_URL, API_CONFIGURATION_ERROR } from '../constants/api';
 import { storageService } from './storageService';
 
 // Create custom Axios instance
@@ -9,13 +9,15 @@ const apiService = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 10000, // 10 seconds timeout
-  // Allow all status codes - let backend handle error responses
-  validateStatus: () => true,
 });
 
 // Request Interceptor: Attach JWT token to every outgoing request if available
 apiService.interceptors.request.use(
   async (config) => {
+    if (API_CONFIGURATION_ERROR) {
+      throw new Error(API_CONFIGURATION_ERROR);
+    }
+
     const token = await storageService.getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -59,6 +61,8 @@ apiService.interceptors.response.use(
       friendlyMessage = 'Unable to connect to server. Please check your network connection.';
     } else if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
       friendlyMessage = 'Request timed out. Please try again.';
+    } else if (!error.response && error.message) {
+      friendlyMessage = error.message;
     }
 
     // Attach custom property to the rejected error to read it cleanly in UI
