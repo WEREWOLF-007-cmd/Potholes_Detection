@@ -469,6 +469,12 @@ After setup, verify:
 
 ---
 
+## 📦 Deployment Guide
+
+For production deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+---
+
 ## 📞 Support
 
 If you encounter issues:
