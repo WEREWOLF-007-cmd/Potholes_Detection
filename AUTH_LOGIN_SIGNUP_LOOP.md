@@ -57,6 +57,13 @@ Last Updated: 2026-11-30
 - Focused ESLint on changed auth/storage screens: 0 errors (2 existing unused-import warnings in `ReportScreen.tsx`). `npx expo config --type public --json`: passed.
 - Full frontend `npm run lint` and `npx tsc --noEmit` still fail on existing unrelated files under `src/screens/Map`, `src/screens/Home`, `src/components`, and `src/hooks`; the changed auth/storage files had no TypeScript errors. The Expo compatibility check did not flag `expo-secure-store`, but reports existing Expo/React Navigation version drift.
 - The remote test account, deployed login, Expo-to-backend route, and Atlas cluster status remain unverified because the actual production API/deployment config and connected Atlas account are not available in this workspace. Do not claim the deployed user now works until the Expo `EXPO_PUBLIC_API_URL` and backend `MONGODB_URI` point to the same reachable service/database and a login is checked there.
+
+## Atlas connection details provided after LOOP 2
+
+- The supplied Atlas hostname resolves through SRV DNS to three cluster nodes, confirming an existing Atlas cluster endpoint; no second cluster should be created.
+- Read-only Mongoose connection returned `ECONNREFUSED`; TCP connectivity to Atlas port 27017 is unavailable from this environment even though DNS resolves. This points to a network path/access restriction but does not identify whether the cause is this environment, Atlas network access, or cluster state. Database user authentication/roles, network access list, database name, and Atlas collection counts therefore remain unverified.
+- The provided URI was normalized to select `roadguardian` and stored in ignored `backend/.env.local`, not in the tracked `backend/.env` or Expo app. It has not been added to any remote deployment environment.
+- Since the database password was pasted into chat, rotate that Atlas database user's password in Atlas and replace the local/host environment value afterward. Do not paste the replacement into source code or tracked files.
 - No automated device/UI test harness is configured, so navigation is verified from the auth state and navigator conditions plus source review, not by a physical-device E2E run.
 
 **Status:** Local login/database integration passes. The screen-remount bug is fixed. Cloud/Atlas verification remains pending a connected Atlas account and the deployed backend/API configuration.

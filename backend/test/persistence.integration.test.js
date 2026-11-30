@@ -4,6 +4,7 @@ const { once } = require('node:events');
 const path = require('node:path');
 const { test } = require('node:test');
 
+require('dotenv').config({ path: path.join(__dirname, '..', '.env.local') });
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 process.env.PORT = '0';
 if (process.env.RUN_MONGODB_INTEGRATION === '1') process.env.NODE_ENV = 'test';
