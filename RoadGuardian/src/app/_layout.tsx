@@ -4,7 +4,6 @@ import { ThemeProvider, DarkTheme as NavigationDarkTheme, DefaultTheme as Naviga
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppNavigator from '@/navigation/AppNavigator';
-import { AuthProvider } from '@/context/AuthContext';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 
 SplashScreen.preventAutoHideAsync();
@@ -25,9 +24,7 @@ function RootLayoutContent() {
 export default function RootLayout() {
   return (
     <SettingsProvider>
-      <AuthProvider>
-        <RootLayoutContent />
-      </AuthProvider>
+      <RootLayoutContent />
     </SettingsProvider>
   );
 }

@@ -16,7 +16,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Platform } from 'react-native';
-import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { potholeService } from '@/services/potholeService';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '@/constants/theme';
@@ -53,7 +52,6 @@ const QUICK_ACTIONS = [
 
 // ── Main Screen ─────────────────────────────────────────────────────────────
 export default function HomeScreen() {
-  const { user } = useAuth();
   const { location, error: locError, refresh: refreshLocation } = useLocation();
   const navigation = useNavigation<any>();
   const scheme = useColorScheme();
@@ -66,8 +64,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [useDummy, setUseDummy] = useState(false);
 
-  const firstName = user?.name?.split(' ')[0] ?? 'Rider';
-  const stats = user?.stats ?? (useDummy ? DUMMY_STATS : { totalRides: 0, totalDistance: 0, reportsSubmitted: 0 });
+  const firstName = 'Rider';
+  const stats = { totalRides: 0, totalDistance: 0, reportsSubmitted: 0 };
 
   // ── Fetch nearby potholes ─────────────────────────────────────────────────
   const fetchNearbyPotholes = useCallback(async () => {
