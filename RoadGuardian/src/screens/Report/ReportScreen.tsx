@@ -31,6 +31,7 @@ export default function ReportScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [recording, setRecording] = useState(false);
   const [gpsReady, setGpsReady] = useState(false);
+  const submittingRef = useRef(false);
 
   // Animation for severity selection
   const severityAnim = useRef(new Animated.Value(0)).current;
@@ -98,10 +99,12 @@ export default function ReportScreen() {
   };
 
   const handleSubmit = useCallback(async () => {
+    if (submittingRef.current) return;
     if (!location) {
       Alert.alert('No Location', 'Waiting for GPS...');
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await potholeService.report({
@@ -120,6 +123,7 @@ export default function ReportScreen() {
       Vibration.vibrate([0, 500]); // Error pattern
       Alert.alert('Error', e.message || 'Failed to submit. Try again.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }, [location, severity, description, image]);

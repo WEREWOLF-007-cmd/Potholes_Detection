@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 const KEYS = {
   AUTH_TOKEN: '@roadguardian_token',
@@ -73,15 +75,53 @@ export const storageService = {
    * Auth Token Helpers
    */
   async saveToken(token: string): Promise<void> {
-    await this.setItem(KEYS.AUTH_TOKEN, token);
+    try {
+      if (Platform.OS === 'web') {
+        await AsyncStorage.setItem(KEYS.AUTH_TOKEN, token);
+      } else {
+        await SecureStore.setItemAsync(KEYS.AUTH_TOKEN, token);
+      }
+    } catch (error) {
+      console.error('StorageService: Error saving auth token', error);
+      throw error;
+    }
   },
 
   async getToken(): Promise<string | null> {
-    return await this.getItem(KEYS.AUTH_TOKEN);
+    try {
+      if (Platform.OS === 'web') {
+        return await AsyncStorage.getItem(KEYS.AUTH_TOKEN);
+      }
+
+      const token = await SecureStore.getItemAsync(KEYS.AUTH_TOKEN);
+      if (token) return token;
+
+      // Migrate sessions saved by older app versions from AsyncStorage.
+      const legacyToken = await AsyncStorage.getItem(KEYS.AUTH_TOKEN);
+      if (!legacyToken) return null;
+      await SecureStore.setItemAsync(KEYS.AUTH_TOKEN, legacyToken);
+      await AsyncStorage.removeItem(KEYS.AUTH_TOKEN);
+      return legacyToken;
+    } catch (error) {
+      console.error('StorageService: Error reading auth token', error);
+      throw error;
+    }
   },
 
   async removeToken(): Promise<void> {
-    await this.removeItem(KEYS.AUTH_TOKEN);
+    try {
+      if (Platform.OS === 'web') {
+        await AsyncStorage.removeItem(KEYS.AUTH_TOKEN);
+      } else {
+        await Promise.all([
+          SecureStore.deleteItemAsync(KEYS.AUTH_TOKEN),
+          AsyncStorage.removeItem(KEYS.AUTH_TOKEN),
+        ]);
+      }
+    } catch (error) {
+      console.error('StorageService: Error removing auth token', error);
+      throw error;
+    }
   },
 
   /**
@@ -104,9 +144,17 @@ export const storageService = {
    */
   async clearAuthSession(): Promise<void> {
     try {
-      await AsyncStorage.multiRemove([KEYS.AUTH_TOKEN, KEYS.USER_DATA]);
+      if (Platform.OS === 'web') {
+        await AsyncStorage.multiRemove([KEYS.AUTH_TOKEN, KEYS.USER_DATA]);
+      } else {
+        await Promise.all([
+          SecureStore.deleteItemAsync(KEYS.AUTH_TOKEN),
+          AsyncStorage.multiRemove([KEYS.AUTH_TOKEN, KEYS.USER_DATA]),
+        ]);
+      }
     } catch (error) {
       console.error('StorageService: Error clearing auth session', error);
+      throw error;
     }
   },
 };

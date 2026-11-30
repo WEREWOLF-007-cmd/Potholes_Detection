@@ -16,6 +16,12 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const MONGODB_URI = process.env.MONGODB_URI;
+
+if (!MONGODB_URI) {
+  console.error('FATAL ERROR: MONGODB_URI must be configured for this backend environment');
+  process.exit(1);
+}
 
 // Trust proxy for rate limiting behind reverse proxy (e.g., nginx, Railway, Heroku)
 app.set('trust proxy', 1);
@@ -47,7 +53,7 @@ app.use(helmet({
 const corsOptions = {
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000', // Configure in production
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
   credentials: true,
   maxAge: 86400, // 24 hours
 };
@@ -92,20 +98,13 @@ if (process.env.NODE_ENV === 'development') {
   });
 }
 
-// Database connection
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/roadguardian';
-mongoose
-  .connect(MONGODB_URI)
-  .then(() => console.log('Successfully connected to MongoDB.'))
-  .catch((err) => {
-    console.error('Error connecting to MongoDB:', err.message);
-    process.exit(1);
-  });
-
 // Health check endpoint (no rate limiting)
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'UP',
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    status: databaseReady ? 'UP' : 'NOT_READY',
+    database: databaseReady ? 'connected' : 'disconnected',
+    databaseName: databaseReady ? mongoose.connection.name : undefined,
     timestamp: new Date(),
     environment: process.env.NODE_ENV || 'development',
   });
@@ -175,8 +174,22 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-});
+async function startServer() {
+  await mongoose.connect(MONGODB_URI);
+  console.log(`Successfully connected to MongoDB database "${mongoose.connection.name}".`);
+
+  const server = app.listen(PORT, () => {
+    console.log(`Server is running on port ${server.address().port}`);
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  });
+  return server;
+}
+
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error('Unable to start backend because the MongoDB connection failed:', error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };

@@ -31,6 +31,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
   const theme = Colors[isDark ? 'dark' : 'light'];
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +55,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
   };
 
   const handleLogin = async () => {
+    if (submittingRef.current) return;
     Keyboard.dismiss();
     if (!email.trim() || !password.trim()) {
       setError('empty');
@@ -61,7 +63,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
       return;
     }
 
-    const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(email.trim())) {
       setError('email');
       triggerShake();
@@ -70,6 +72,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
     setError(null);
     setServerError(null);
+    submittingRef.current = true;
     setLoading(true);
 
     try {
@@ -79,6 +82,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
       setServerError(requestError?.message || 'Login failed. Please try again.');
       triggerShake();
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -172,7 +176,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
                 autoComplete="email"
                 textContentType="emailAddress"
                 value={email}
-                onChangeText={(text) => { setEmail(text); setError(null); }}
+                onChangeText={(text) => { setEmail(text); setError(null); setServerError(null); }}
                 onFocus={() => setEmailFocused(true)}
                 onBlur={() => setEmailFocused(false)}
                 onSubmitEditing={() => passwordRef.current?.focus()}
@@ -209,7 +213,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
                 textContentType="password"
                 autoComplete="password"
                 value={password}
-                onChangeText={(text) => { setPassword(text); setError(null); }}
+                onChangeText={(text) => { setPassword(text); setError(null); setServerError(null); }}
                 onFocus={() => setPasswordFocused(true)}
                 onBlur={() => setPasswordFocused(false)}
                 onSubmitEditing={handleLogin}

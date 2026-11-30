@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "db:reset": "node scripts/reset-db.js"
+    "db:reset": "node scripts/reset-db.js",
+    "test": "node --test",
+    "test:integration": "node scripts/run-integration-tests.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

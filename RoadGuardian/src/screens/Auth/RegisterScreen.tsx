@@ -33,6 +33,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
+  const submittingRef = useRef(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -59,6 +60,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
   const handleRegister = async () => {
+    if (submittingRef.current) return;
     Keyboard.dismiss();
     if (!name.trim() || !email.trim() || !password || !confirmPassword) {
       setError('empty');
@@ -66,7 +68,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
       return;
     }
 
-    const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(email.trim())) {
       setError('email');
       triggerShake();
@@ -87,6 +89,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
 
     setError(null);
     setServerError(null);
+    submittingRef.current = true;
     setLoading(true);
 
     try {
@@ -96,6 +99,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
       setServerError(requestError?.message || 'Registration failed. Please try again.');
       triggerShake();
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };

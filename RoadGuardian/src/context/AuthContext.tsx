@@ -83,16 +83,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const login = async (email: string, password: string) => {
-    setState((prev) => ({ ...prev, isLoading: true }));
     try {
-      console.log('AuthContext: Calling authService.login');
       const response = await authService.login(email, password);
-      console.log('AuthContext: Login response', response);
 
       if (response.success && response.token && response.user) {
-        console.log('AuthContext: Saving token and user data');
-        await storageService.saveToken(response.token);
         await storageService.saveUserData(response.user);
+        await storageService.saveToken(response.token);
 
         setState({
           user: response.user,
@@ -100,26 +96,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           isAuthenticated: true,
           isLoading: false,
         });
-        console.log('AuthContext: State updated, isAuthenticated=true');
       } else {
-        console.error('AuthContext: Invalid response format', response);
         throw new Error(response.message || 'Login failed');
       }
     } catch (error: any) {
-      console.error('AuthContext: Login error', error);
-      setState((prev) => ({ ...prev, isLoading: false }));
+      console.error('AuthContext: Login failed', error?.message || 'Unknown error');
       throw error;
     }
   };
 
   const register = async (name: string, email: string, password: string) => {
-    setState((prev) => ({ ...prev, isLoading: true }));
     try {
       const response = await authService.register(name, email, password);
 
       if (response.success && response.token && response.user) {
-        await storageService.saveToken(response.token);
         await storageService.saveUserData(response.user);
+        await storageService.saveToken(response.token);
 
         setState({
           user: response.user,
@@ -131,7 +123,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.message || 'Registration failed');
       }
     } catch (error) {
-      setState((prev) => ({ ...prev, isLoading: false }));
       throw error;
     }
   };

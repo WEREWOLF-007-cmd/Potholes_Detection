@@ -27,6 +27,40 @@ Last Updated: 2026-11-30
 
 **Status:** Code-side corrections are in place. Live deployment verification is pending the real backend URL and dashboard environment configuration.
 
+## LOOP 2 — Login screen refresh, local persistence, and Atlas check
+
+### Step 1: Analyse
+
+- Login and registration both set the app-wide `isLoading` flag while submitting. `AppNavigator` uses that flag to replace the entire `NavigationContainer` with a spinner. A failed request therefore unmounts and recreates the login screen, clearing its local error state. On successful auth, the same remount obscures the state transition before the main navigator appears.
+- The login and registration screens and Mongoose user schema also limited valid email suffixes to 2–3 characters. This rejects valid long-TLD addresses before they can authenticate or register.
+- The one existing local account does not use a suffix rejected by that old rule, so this validation bug is a separate confirmed defect rather than the demonstrated cause of that local account's login result.
+- The authenticated navigator already selects `MainNavigator` when the auth context sets `isAuthenticated=true`; no manual navigation call is needed. The current API and database state determine whether that branch is reached.
+- The backend auth and pothole controllers use the same Mongoose connection. Registration awaits `User.create`; login queries `User` and verifies the bcrypt hash. Pothole creation awaits `Pothole.create`; nearby retrieval queries the same `Pothole` model. Errors are passed to the backend error handler. New potholes default to `isVerified: false`, while the public all-potholes map endpoint intentionally filters to verified records; `/api/potholes/nearby` can return unverified reports.
+- On this machine, Windows MongoDB service is running and localhost port 27017 accepts connections. A read-only inspection connected to database `roadguardian`: `users` had 1 document, `potholes` 3, `rides` 1, and `notifications` 2. This verifies local data exists; it does not prove the Expo build or remote backend uses this database.
+- No deployed backend URL, deployment environment, or remote Atlas URI is configured in the repository. The Atlas integration is not connected in this session, so cluster, database user, access list, and remote collection status cannot be inspected. No cluster was created.
+
+### Step 2: Solve
+
+- Login and registration no longer toggle the app-wide startup loading flag during a request; their own forms show loading while the navigator stays mounted. A successful context update switches to `MainNavigator`, whose initial tab is `HomeTab`.
+- Login, registration, and report submission now use synchronous ref locks as well as disabled/loading controls, preventing repeated Enter presses or rapid taps from starting duplicate requests.
+- Client and database email validation now accepts valid suffixes longer than three characters; the integration test uses a `.museum` test address to cover this regression.
+- Native auth tokens now use Expo SecureStore, with a one-time migration path for legacy AsyncStorage tokens. User profile cache stays in AsyncStorage. Web builds keep using the web storage adapter.
+- The backend now requires `MONGODB_URI`, connects before it listens, and reports database readiness/name at `/api/health`. This removes the production fallback to an inaccessible `localhost` database and prevents health from saying UP while MongoDB is disconnected. CORS now allows the app's `X-Request-ID` header.
+- Added a database integration test and setup instructions. The test creates unique temporary user/report records and cleans up only those exact IDs after readback.
+
+### Step 3: Check
+
+- Local MongoDB status: running; `roadguardian` connected.
+- Backend integration: passed. The test registered a user, verified the stored hash/document, logged in against that same database, read the protected profile with the returned JWT, created an authenticated pothole, verified it in MongoDB, and retrieved it from `/api/potholes/nearby`.
+- The test removed only its uniquely created user and pothole after verification. Follow-up counts remain users 1, potholes 3, rides 1, notifications 2; no prior records were deleted. Of the 3 potholes, 2 are verified and 1 is not. The all-potholes map endpoint filters to verified reports; nearby retrieval includes the persisted unverified report.
+- `npm test`: exits successfully with the DB integration test skipped by default. `npm run test:integration`: 1 passed, 0 failed, 0 skipped.
+- Focused ESLint on changed auth/storage screens: 0 errors (2 existing unused-import warnings in `ReportScreen.tsx`). `npx expo config --type public --json`: passed.
+- Full frontend `npm run lint` and `npx tsc --noEmit` still fail on existing unrelated files under `src/screens/Map`, `src/screens/Home`, `src/components`, and `src/hooks`; the changed auth/storage files had no TypeScript errors. The Expo compatibility check did not flag `expo-secure-store`, but reports existing Expo/React Navigation version drift.
+- The remote test account, deployed login, Expo-to-backend route, and Atlas cluster status remain unverified because the actual production API/deployment config and connected Atlas account are not available in this workspace. Do not claim the deployed user now works until the Expo `EXPO_PUBLIC_API_URL` and backend `MONGODB_URI` point to the same reachable service/database and a login is checked there.
+- No automated device/UI test harness is configured, so navigation is verified from the auth state and navigator conditions plus source review, not by a physical-device E2E run.
+
+**Status:** Local login/database integration passes. The screen-remount bug is fixed. Cloud/Atlas verification remains pending a connected Atlas account and the deployed backend/API configuration.
+
 ---
 
 ## LOOP 2 — Configuration and Deployment Fixes

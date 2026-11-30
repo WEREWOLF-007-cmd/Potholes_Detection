@@ -494,4 +494,12 @@ The API URL is compiled into the Expo app when it is built. In the Expo dashboar
 
 The backend host also needs `MONGODB_URI` set to a reachable MongoDB deployment such as MongoDB Atlas, and `JWT_SECRET` set to a private random value. Do not put either backend value in an `EXPO_PUBLIC_` variable or in the mobile app. The local `mongodb://localhost:27017/roadguardian` setting is only for a MongoDB service running on the same machine as the backend.
 
+`MONGODB_URI` is now required in every backend environment. For local development, set it to `mongodb://localhost:27017/roadguardian` in `backend/.env`. For a hosted backend, set it in the backend host's private environment settings to the cluster connection string and include the database name `roadguardian`. The server waits for MongoDB before it starts accepting requests, and `/api/health` reports the database state and database name. A failed database connection stops backend startup instead of allowing requests to appear healthy.
+
+If Atlas has no existing cluster for this project, a Free (M0) cluster is intended for small development environments; choose the same cloud region as the backend where possible. Create a database user limited to read/write access on `roadguardian`, and allowlist the backend host's outbound IP in Atlas Network Access. Avoid `0.0.0.0/0`, which permits connections from any IP. Atlas Free cluster details: [MongoDB docs](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/); [IP access list security](https://www.mongodb.com/docs/atlas/security/ip-access-list/). Confirm whether a cluster already exists before creating one.
+
+The mobile app stores native login tokens with Expo SecureStore (Android Keystore and iOS Keychain); existing tokens are migrated from AsyncStorage. On web, it continues to use the web storage adapter. Updating native dependencies requires a new EAS build.
+
+Run `npm test` in `backend/` for the test suite. Run `npm run test:integration` with the local MongoDB service available to verify registration, login, token-protected profile access, pothole creation, persistence, and nearby retrieval. The integration test deletes only its uniquely identified test records after verifying them.
+
 See [AUTH_LOGIN_SIGNUP_LOOP.md](AUTH_LOGIN_SIGNUP_LOOP.md) for the investigation and change log.
